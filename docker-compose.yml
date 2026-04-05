@@ -1,0 +1,30 @@
+version: '3.8'
+
+services:
+  db:
+    # Use pre-built pgvector image
+    image: ankane/pgvector:latest
+    environment:
+      POSTGRES_USER: user
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: facelogin
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    build: .
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+    environment:
+      # Change these credentials in production
+      DATABASE_URL: "postgresql://user:password@db:5432/facelogin"
+      SECRET_KEY: "super_secure_jwt_signing_key_for_production"
+      # AES-256 Symmetric key. Needs to be exactly 32 Base64-encoded bytes.
+      ENCRYPTION_KEY: "uP7mR5T0HXVHg1D5eS_0D3kF4kO-a7Qp_2n9gJ7uL1o="
+    
+volumes:
+  pgdata:

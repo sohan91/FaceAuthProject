@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enterprise Biometric Auth</title>
+    <!-- Clean Professional Typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icon set -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- MediaPipe FaceMesh Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js" crossorigin="anonymous"></script>
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- LOGIN VIEW -->
+    <div id="login-view" class="view-layer">
+        <div class="login-card shadow-sm">
+            <div class="login-header">
+                <i class="fa-solid fa-shield-halved text-primary" style="font-size: 2rem;"></i>
+                <h2>FaceLogin</h2>
+                <p class="text-muted">Biometric Identity Verification</p>
+            </div>
+
+            <div class="tabs">
+                <button class="tab-btn active" id="tab-login" onclick="setAuthMode('login')">Login</button>
+                <button class="tab-btn" id="tab-register" onclick="setAuthMode('register')">Register</button>
+            </div>
+
+            <!-- Registration Fields -->
+            <div id="register-fields" class="form-group hidden">
+                <input type="text" id="fullname" class="form-control" placeholder="Full Name">
+                <input type="email" id="email" class="form-control" placeholder="Corporate Email">
+            </div>
+
+            <div class="camera-wrapper">
+
+                <!-- Camera Splash Overlay (shown before camera is activated) -->
+                <div id="camera-splash" class="camera-splash">
+                    <div class="splash-inner">
+                        <div class="splash-icon">
+                            <i class="fa-solid fa-camera"></i>
+                        </div>
+                        <h3>Camera Access Required</h3>
+                        <p>Your camera will be used for biometric identity verification. Click below to activate.</p>
+                        <button id="start-camera-btn" class="btn btn-primary splash-btn" onclick="activateCamera()">
+                            <i class="fa-solid fa-camera"></i> Start Camera
+                        </button>
+                    </div>
+                </div>
+
+                <video id="video-stream" autoplay playsinline></video>
+                
+                <!-- Status Bar for Visual Feedback -->
+                <div id="camera-status-bar">
+                    <span id="camera-status-text">Waking Camera...</span>
+                </div>
+
+                <div id="challenge-box" class="challenge-alert hidden">
+                    <span id="challenge-text">Waiting for Liveness...</span>
+                    <div class="challenge-progress-container">
+                        <div id="challenge-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <button id="action-btn" class="btn btn-primary" onclick="initiateAuthSequence()" disabled>
+                <i class="fa-solid fa-expand"></i> <span id="action-text">Verify Identity</span>
+            </button>
+            <canvas id="canvas" style="display: none;"></canvas>
+        </div>
+    </div>
+
+    <!-- ENTERPRISE DASHBOARD VIEW -->
+    <div id="app-view" class="view-layer hidden">
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-shapes text-primary"></i> FaceLogin Admin
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-link active" onclick="loadPage('dashboard', this)"><i class="fa-solid fa-chart-pie"></i> Dashboard</a>
+                <a href="#" class="nav-link" onclick="loadPage('users', this)"><i class="fa-solid fa-users"></i> Users</a>
+                <a href="#" class="nav-link" onclick="loadPage('logs', this)"><i class="fa-solid fa-list-check"></i> Activity Logs</a>
+                <a href="#" class="nav-link" onclick="loadPage('settings', this)"><i class="fa-solid fa-gear"></i> Settings</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-profile" style="margin-bottom: 15px; padding: 10px; background: rgba(0,0,0,0.2); border-radius: 8px;">
+                    <div style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase;">Logged In As</div>
+                    <div id="current-user-name" style="font-weight: 600; font-size: 1rem; color: var(--text-main);">Admin User</div>
+                </div>
+                <button class="btn btn-outline" onclick="logout()"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</button>
+            </div>
+        </aside>
+
+        <main class="content-area">
+            
+            <!-- Dashboard Panel -->
+            <section id="sec-dashboard" class="page-section">
+                <div class="page-header">
+                    <h2>Dashboard Overview</h2>
+                    <p class="text-muted">High-level authentication metrics</p>
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card shadow-sm">
+                        <h3>Total Registered Users</h3>
+                        <div class="stat-value" id="stat-users">0</div>
+                    </div>
+                    <div class="stat-card shadow-sm">
+                        <h3>Total Auth Attempts</h3>
+                        <div class="stat-value" id="stat-attempts">0</div>
+                    </div>
+                    <div class="stat-card shadow-sm">
+                        <h3>Success Rate</h3>
+                        <div class="stat-value text-success" id="stat-success-rate">0%</div>
+                    </div>
+                    <div class="stat-card shadow-sm">
+                        <h3>Failed/Spoofs</h3>
+                        <div class="stat-value text-danger" id="stat-fails">0</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Panel -->
+            <section id="sec-users" class="page-section hidden">
+                <div class="page-header">
+                    <h2>User Management</h2>
+                    <p class="text-muted">View and manage enrolled identities.</p>
+                </div>
+                <div class="card shadow-sm">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Full Name</th>
+                                <th>Email</th>
+                                <th>Successful Logins</th>
+                                <th>Enrolled Date</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Activity Logs Panel -->
+            <section id="sec-logs" class="page-section hidden">
+                <div class="page-header">
+                    <h2>Activity Logs</h2>
+                    <p class="text-muted">Immutable audit trail of authentication events.</p>
+                </div>
+                <div class="card shadow-sm">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Time</th>
+                                <th>Subject</th>
+                                <th>Event Detail</th>
+                                <th>Similarity</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="logs-tbody">
+                            <!-- Populated via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Settings Panel -->
+            <section id="sec-settings" class="page-section hidden">
+                <div class="page-header">
+                    <h2>System Settings</h2>
+                    <p class="text-muted">Adjust backend matching tolerances</p>
+                </div>
+                <div class="card shadow-sm max-w-md">
+                    <div class="settings-form">
+                        <div class="form-group">
+                            <label for="set-twin">Twin Cosine Threshold (0.0 to 1.0)</label>
+                            <input type="number" id="set-twin" step="0.05" class="form-control">
+                            <small class="text-muted">Higher values are stricter and reject similar faces.</small>
+                        </div>
+                        <div class="form-group">
+                            <label for="set-learn">Continuous Learning Threshold</label>
+                            <input type="number" id="set-learn" step="0.05" class="form-control">
+                            <small class="text-muted">Similarity required to update a user's base template.</small>
+                        </div>
+                        <button class="btn btn-primary" onclick="saveSettings()">Save Configuration</button>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Custom Modal -->
+    <div id="custom-modal" class="modal-overlay hidden">
+        <div class="modal-content shadow-sm">
+            <h3 id="modal-title">Confirm Action</h3>
+            <p id="modal-desc" class="text-muted">Are you sure you want to proceed?</p>
+            <div class="modal-actions">
+                <button class="btn btn-outline" id="modal-cancel">Cancel</button>
+                <button class="btn btn-primary" id="modal-confirm">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI Toasts -->
+    <div id="toast-container"></div>
+    <script src="app.js"></script>
+</body>
+</html>
