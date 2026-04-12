@@ -22,6 +22,10 @@ let mediaStream = null;
 let mpCameraInstance = null; // NEW: Track the MediaPipe Camera
 let currentLivenessToken = null;
 
+// Parse redirect_uri for SSO
+const urlParams = new URLSearchParams(window.location.search);
+const redirectUri = urlParams.get('redirect_uri');
+
 // Liveness thresholds
 const EAR_THRESHOLD = 0.22;
 const MAR_THRESHOLD = 0.5;
@@ -135,7 +139,7 @@ async function initiateAuthSequence() {
         return showToast("error", "API Error: Could not request handshake token.");
     }
 
-    const tasks = [ {id:'blink', text:'Please Blink to Verify'}, {id:'smile', text:'Please Smile'}, {id:'turn_left', text:'Turn Head Left'} ];
+    const tasks = [ {id:'blink', text:'Please Blink to Verify'}, {id:'turn_left', text:'Turn Head Left'} ];
     let rnd = tasks[Math.floor(Math.random() * tasks.length)];
     currentChallenge = rnd.id;
     
@@ -194,10 +198,14 @@ async function executeBackendReq() {
             // Save global user state on log in
             currentUserId = data.user_id;
             currentUserName = data.name;
-            document.getElementById('current-user-name').textContent = currentUserName;
             
             stopCamera(); // Turn off webcam for active dashboard session
-            transitionToApp();
+            if (redirectUri) {
+                 window.location.href = `${redirectUri}?token=${data.access_token}`;
+            } else {
+                document.getElementById('current-user-name').textContent = currentUserName;
+                transitionToApp();
+            }
         }
     } catch (e) {
         showToast("error", e.message);

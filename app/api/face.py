@@ -41,12 +41,17 @@ async def get_current_user(credentials: HTTPAuthorizationCredentials = Depends(s
     if payload is None:
         raise HTTPException(status_code=401, detail="Invalid token")
         
-    email = payload.get("sub")
-    if email is None:
-        raise HTTPException(status_code=401, detail="Invalid token payload")
+    user_id = payload.get("user_id")
+    if user_id is not None:
+        user = db.query(models.User).filter(models.User.id == user_id).first()
+    else:
+        # Fallback for old tokens (scan due to non-deterministic Fernet)
+        email = payload.get("sub")
+        if email is None:
+            raise HTTPException(status_code=401, detail="Invalid token payload")
+        users = db.query(models.User).all()
+        user = next((u for u in users if crypto.decrypt(u.encrypted_email) == email), None)
         
-    enc_email = crypto.encrypt(email)
-    user = db.query(models.User).filter(models.User.encrypted_email == enc_email).first()
     if user is None:
         raise HTTPException(status_code=401, detail="User not found")
     return user
@@ -58,6 +63,14 @@ async def parse_image(file: UploadFile) -> np.ndarray:
     if img is None:
         raise HTTPException(status_code=400, detail="Invalid image file format")
     return img
+
+@router.get("/me")
+async def get_me(current_user: models.User = Depends(get_current_user)):
+    return {
+        "user_id": current_user.id,
+        "email": crypto.decrypt(current_user.encrypted_email),
+        "name": crypto.decrypt(current_user.encrypted_full_name)
+    }
 
 @router.post("/register-face")
 async def register_face(
@@ -195,7 +208,10 @@ async def authenticate_face(
     user = closest_match.user
     
     # JWT Generation
-    access_token = create_access_token({"sub": crypto.decrypt(user.encrypted_email)})
+    access_token = create_access_token({
+        "sub": crypto.decrypt(user.encrypted_email),
+        "user_id": user.id
+    })
     
     return {
         "access_token": access_token,

@@ -25,8 +25,8 @@ app = FastAPI(
 # Allow external projects to integrate the SDK by enabling CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, restrict to specific domains
-    allow_credentials=True,
+    allow_origins=["*"], # Wildcards cannot be used with allow_credentials=True securely in some contexts
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )

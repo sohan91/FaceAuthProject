@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Todo Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="toast-container"></div>
+    
+    <div id="login-screen" class="view hidden">
+        <div class="glass-card zoom-in">
+            <div class="icon-header">
+                <i class="fa-solid fa-list-check"></i>
+            </div>
+            <h1>Secure Tasks</h1>
+            <p class="subtitle">Access your personal workspace securely.</p>
+            
+            <button class="btn btn-primary btn-large" onclick="loginWithFace()">
+                <i class="fa-solid fa-face-viewfinder"></i> Login with Face
+            </button>
+        </div>
+    </div>
+
+    <!-- The callback processing screen -->
+    <div id="loading-screen" class="view hidden">
+        <div class="glass-card">
+            <div class="spinner">
+                <i class="fa-solid fa-circle-notch fa-spin"></i>
+            </div>
+            <h2>Authenticating...</h2>
+            <p class="subtitle">Securing your session</p>
+        </div>
+    </div>
+
+    <div id="app-screen" class="view dashboard-layout hidden">
+        
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <i class="fa-solid fa-cloud-bolt text-primary"></i>
+                <h2>Pro<span style="font-weight: 300;">Tasks</span></h2>
+            </div>
+            
+            <div class="user-profile">
+                <div class="avatar"><i class="fa-solid fa-user-astronaut"></i></div>
+                <div class="user-details">
+                    <span class="welcome-text">Welcome back,</span>
+                    <span id="user-name">Loading...</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="active" onclick="handleSidebarItem(this)"><i class="fa-solid fa-border-all"></i> Dashboard</a>
+                <a href="#" onclick="handleSidebarItem(this)"><i class="fa-regular fa-calendar-check"></i> Schedule</a>
+                <a href="#" onclick="handleSidebarItem(this)"><i class="fa-solid fa-chart-line"></i> Activity</a>
+                <a href="#" onclick="handleSidebarItem(this)"><i class="fa-solid fa-gear"></i> Settings</a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <button class="btn btn-outline" onclick="logout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> Secure Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="dashboard-main fade-up">
+            <header class="top-bar">
+                <div>
+                    <h1>My Dashboard</h1>
+                    <p class="text-muted">Manage your daily tasks and productivity</p>
+                </div>
+                <div class="date-widget" id="date-widget">
+                    --
+                </div>
+            </header>
+            
+            <!-- Stats Row -->
+            <div class="stats-row">
+                <div class="stat-card">
+                    <div class="stat-icon bg-blue"><i class="fa-solid fa-bars-progress"></i></div>
+                    <div class="stat-details">
+                        <h3>Total Tasks</h3>
+                        <span class="stat-number" id="stat-total">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon bg-green"><i class="fa-regular fa-circle-check"></i></div>
+                    <div class="stat-details">
+                        <h3>Completed</h3>
+                        <span class="stat-number" id="stat-completed">0</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon bg-orange"><i class="fa-regular fa-clock"></i></div>
+                    <div class="stat-details">
+                        <h3>Pending</h3>
+                        <span class="stat-number" id="stat-pending">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Task Container -->
+            <div class="tasks-container glass-card">
+                <form id="todo-form" class="todo-form">
+                    <div class="input-wrapper">
+                        <i class="fa-solid fa-pen clip-icon"></i>
+                        <input type="text" id="todo-input" placeholder="What do you need to get done?" required autocomplete="off">
+                    </div>
+                    <button type="submit" class="btn btn-primary add-btn">
+                        Add Task
+                    </button>
+                </form>
+
+                <div class="list-header">
+                    <h3>Current Tasks</h3>
+                    <div class="filter-tabs">
+                        <button id="filter-all" class="filter-btn active" onclick="setFilter('all')">All</button>
+                        <button id="filter-pending" class="filter-btn" onclick="setFilter('pending')">Pending</button>
+                    </div>
+                </div>
+
+                <ul id="todo-list" class="todo-list">
+                    <!-- Populated by JS -->
+                </ul>
+            </div>
+        </main>
+    </div>
+
+    <script src="app.js?v=5"></script>
+</body>
+</html>
